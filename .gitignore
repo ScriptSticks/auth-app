@@ -1,0 +1,16 @@
+# Python virtual environment (rebuildable, and huge)
+.venv/
+
+# Python's compiled cache files
+__pycache__/
+*.pyc
+
+# Our SQLite database files (real user data never goes on GitHub)
+*.db
+*.sqlite3
+
+# Secrets such as SECRET_KEY
+.env
+
+# Test tool cache
+.pytest_cache/
