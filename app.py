@@ -16,8 +16,9 @@ def secret():
     return "<p>Nothing to see here.</p>", 403
 
 
-if __name__ == "__main__":
-    app.run(debug=True)
+@app.route("/about")
+def about():
+    return "<h1>About My Auth App</h1><p>This is a simple authentication app built with Flask.</p>"
 
 if __name__ == "__main__":
     app.run(debug=True)
