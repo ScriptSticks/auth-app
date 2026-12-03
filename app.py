@@ -1,6 +1,9 @@
-from flask import Flask, redirect, render_template, url_for
-from markupsafe import escape
+import os
+from flask import Flask, flash, redirect, render_template, request, url_for
+
 app = Flask(__name__)
+
+app.secret_key = os.environ.get("SECRET_KEY", "dev-only-secret-key")
 
 @app.route("/")
 def home():
@@ -8,14 +11,50 @@ def home():
     return redirect(url_for("login"))
 
 
-@app.route("/signup")
+@app.route("/signup", methods=["GET", "POST"])
 def signup():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        errors = []
+        if not username:
+            errors.append("Please choose a username.")
+        elif len(username) < 3 or len(username) > 20:
+            errors.append("Username must be between 3 and 20 characters long.")
+        elif not username.replace("_", "").isalnum():
+            errors.append("Username can only contain letters, numbers, and underscores.")
+
+        if not password:
+            errors.append("Please choose a password.")
+
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return render_template("signup.html", username=username)
+        flash(f"Account for {username} created. You can login now.", "success")
+    
     return render_template("signup.html")
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            flash("Please enter your username and password.", "error")
+            return render_template("login.html", username=username)
+
+        # Here you would normally check the username and password against a database.
+        # For this example, we'll just accept any non-empty credentials.
+        flash(f"Thanks, {username}! Full app will arrive soon", "info")
+        return redirect(url_for("login"))
+    
     return render_template("login.html")
+
 
 if __name__ == "__main__":
     app.run(debug=True)

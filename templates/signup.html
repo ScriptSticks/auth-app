@@ -7,7 +7,7 @@
 
   <form class="card" method="post" action="{{ url_for('signup') }}">
     <label for="username">Username</label>
-    <input type="text" id="username" name="username" autocomplete="username" required>
+    <input type="text" id="username" name="username" value="{{ username }}" autocomplete="username" required>
 
     <label for="password">Password</label>
     <input type="password" id="password" name="password" autocomplete="new-password" required>

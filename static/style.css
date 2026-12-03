@@ -110,3 +110,23 @@ a:hover {
   color: #1d4ed8;
   text-decoration: underline;
 }
+
+.flashes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.flash {
+  padding: 0.75rem 1rem;
+  border:  1px solid transparent;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+
+}
+
+.flash-info {
+  background-color: #e8f0fe;
+  border-color: #b9cdf5;
+  color: #1a3e8a;
+}
