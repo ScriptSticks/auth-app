@@ -1,15 +1,19 @@
 import os
 from flask import Flask, flash, redirect, render_template, request, url_for
 
+from db import close_db, get_db
+
 app = Flask(__name__)
 
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-secret-key")
+
+# After every request, Flask will call close_db to tidy up the connection.
+app.teardown_appcontext(close_db)
 
 @app.route("/")
 def home():
     # For now the home page just sends visitors to the login page.
     return redirect(url_for("login"))
-
 
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
@@ -52,7 +56,7 @@ def login():
         # For this example, we'll just accept any non-empty credentials.
         flash(f"Thanks, {username}! Full app will arrive soon", "info")
         return redirect(url_for("login"))
-    
+        
     return render_template("login.html")
 
 
