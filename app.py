@@ -1,4 +1,5 @@
 import os
+import sqlite3
 from flask import Flask, flash, redirect, render_template, request, url_for
 
 from db import close_db, get_db
@@ -36,7 +37,19 @@ def signup():
             for error in errors:
                 flash(error, "error")
             return render_template("signup.html", username=username)
+        db = get_db()
+        try:
+            db.execute(
+                "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+                (username, password),
+            )
+            db.commit()
+        except sqlite3.IntegrityError:
+            flash("That username is already taken. Please choose another.", "error")
+            return render_template("signup.html", username=username)
+        
         flash(f"Account for {username} created. You can login now.", "success")
+        return redirect(url_for("login"))
     
     return render_template("signup.html")
 
