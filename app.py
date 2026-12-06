@@ -1,6 +1,8 @@
 import os
 import sqlite3
+
 from flask import Flask, flash, redirect, render_template, request, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import close_db, get_db
 
@@ -21,6 +23,7 @@ def signup():
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
+        password_hash = generate_password_hash(password)
 
         errors = []
         if not username:
@@ -41,7 +44,7 @@ def signup():
         try:
             db.execute(
                 "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-                (username, password),
+                (username, password_hash),
             )
             db.commit()
         except sqlite3.IntegrityError:
