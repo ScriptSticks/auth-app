@@ -4,9 +4,11 @@ import sqlite3
 from flask import Flask, flash, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+
 from db import close_db, get_db
 
 app = Flask(__name__)
+MIN_PASSWORD_LENGTH = 8
 
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-secret-key")
 
@@ -23,6 +25,10 @@ def signup():
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
+        if len(password) < MIN_PASSWORD_LENGTH:
+            flash(f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.", "error")
+            return redirect(url_for("signup"))
+        
         password_hash = generate_password_hash(password)
 
         errors = []
@@ -61,16 +67,24 @@ def signup():
 def login():
 
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        username = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
 
         if not username or not password:
-            flash("Please enter your username and password.", "error")
-            return render_template("login.html", username=username)
+            flash("Please enter your username and password.")
+            return redirect(url_for("login"))
 
         # Here you would normally check the username and password against a database.
         # For this example, we'll just accept any non-empty credentials.
-        flash(f"Thanks, {username}! Full app will arrive soon", "info")
+        db = get_db()
+        user = db.execute(
+            "SELECT id, username, password_hash FROM users WHERE username = ?", (username,),
+        ).fetchone()
+
+        if user is None or not check_password_hash(user["password_hash"], password):
+            flash("Invalid username or password.")
+            return redirect(url_for("login"))
+        flash(f"Welcome back, {user['username']}! Your password was correct.")
         return redirect(url_for("login"))
         
     return render_template("login.html")
