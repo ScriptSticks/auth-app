@@ -1,8 +1,9 @@
 import os
 import sqlite3
-from functools import wraps
+import secrets
 
-from flask import Flask, flash, redirect, render_template, request, url_for, session
+from functools import wraps
+from flask import Flask, flash, redirect, render_template, request, url_for, session, abort
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -10,6 +11,22 @@ from db import close_db, get_db
 
 app = Flask(__name__)
 MIN_PASSWORD_LENGTH = 8
+
+def get_csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+    return session["csrf_token"]
+
+app.jinja_env.globals["csrf_token"] = get_csrf_token
+
+@app.before_request
+def check_csrf_token():
+    if request.method == "POST":
+        sent_token = request.form.get("csrf_token", "")
+        real_token = session.get("csrf_token", "")
+        if not real_token or not secrets.compare_digest(sent_token.encode(), real_token.encode()):
+            abort(400, "Missing or invalid CSRF token. Go back, refresh the page and try again.")
+
 
 def login_required(view):
     @wraps(view)
@@ -21,6 +38,11 @@ def login_required(view):
     return wrapped_view
     
 app.secret_key = os.environ.get("SECRET_KEY")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE") == "1"
+DEBUG_MODE = os.environ.get("FLASK_DEBUG") == "1"
+
 if not app.secret_key:
     raise RuntimeError("SECRET_KEY environment variable not set. Please set it in your environment.")
 
@@ -119,4 +141,4 @@ def logout():
     return redirect(url_for("login"))
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=DEBUG_MODE)
