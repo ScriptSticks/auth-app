@@ -1,7 +1,8 @@
 import os
 import sqlite3
+from functools import wraps
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, url_for, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -10,14 +11,26 @@ from db import close_db, get_db
 app = Flask(__name__)
 MIN_PASSWORD_LENGTH = 8
 
-app.secret_key = os.environ.get("SECRET_KEY", "dev-only-secret-key")
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if "user_id" not in session:
+            flash("You must be logged in to access this page.")
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped_view
+    
+app.secret_key = os.environ.get("SECRET_KEY")
+if not app.secret_key:
+    raise RuntimeError("SECRET_KEY environment variable not set. Please set it in your environment.")
 
 # After every request, Flask will call close_db to tidy up the connection.
 app.teardown_appcontext(close_db)
 
 @app.route("/")
-def home():
-    # For now the home page just sends visitors to the login page.
+def index():
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
 @app.route("/signup", methods=["GET", "POST"])
@@ -84,11 +97,26 @@ def login():
         if user is None or not check_password_hash(user["password_hash"], password):
             flash("Invalid username or password.")
             return redirect(url_for("login"))
-        flash(f"Welcome back, {user['username']}! Your password was correct.")
-        return redirect(url_for("login"))
+        
+        session.clear()
+        session["user_id"] = user["id"]
+        session["username"] = user["username"]
+
+        flash(f"Welcome back, {user['username']}!")
+        return redirect(url_for("dashboard"))
         
     return render_template("login.html")
 
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    return render_template("dashboard.html", username=session["username"])
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    flash("You have been logged out.")
+    return redirect(url_for("login"))
 
 if __name__ == "__main__":
     app.run(debug=True)
