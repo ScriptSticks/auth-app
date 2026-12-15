@@ -3,7 +3,7 @@ import sqlite3
 import secrets
 
 from functools import wraps
-from flask import Flask, flash, redirect, render_template, request, url_for, session, abort
+from flask import Flask, flash, redirect, render_template, request, url_for, session, abort, g
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -17,6 +17,7 @@ def get_csrf_token():
         session["csrf_token"] = secrets.token_hex(32)
     return session["csrf_token"]
 
+
 app.jinja_env.globals["csrf_token"] = get_csrf_token
 
 @app.before_request
@@ -27,11 +28,33 @@ def check_csrf_token():
         if not real_token or not secrets.compare_digest(sent_token.encode(), real_token.encode()):
             abort(400, "Missing or invalid CSRF token. Go back, refresh the page and try again.")
 
+@app.before_request
+def load_logged_in_user():
+    """Load the logged-in user's row from the database into g.user.
+
+    The cookie only says WHICH user this is. Everything else
+    (username, and later role) comes fresh from the database.
+    """
+    g.user = None
+    user_id = session.get("user_id")
+    if user_id is None:
+        return
+
+    user = get_db().execute(
+        "SELECT id, username, created_at FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+
+    if user is None:
+        session.clear()
+        return
+
+    g.user = user
 
 def login_required(view):
     @wraps(view)
     def wrapped_view(*args, **kwargs):
-        if "user_id" not in session:
+        if g.user is None:
             flash("You must be logged in to access this page.")
             return redirect(url_for("login"))
         return view(*args, **kwargs)
@@ -51,7 +74,7 @@ app.teardown_appcontext(close_db)
 
 @app.route("/")
 def index():
-    if "user_id" in session:
+    if g.user:
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
@@ -122,7 +145,7 @@ def login():
         
         session.clear()
         session["user_id"] = user["id"]
-        session["username"] = user["username"]
+
 
         flash(f"Welcome back, {user['username']}!")
         return redirect(url_for("dashboard"))
@@ -132,7 +155,7 @@ def login():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    return render_template("dashboard.html", username=session["username"])
+    return render_template("dashboard.html", username=g.user["username"])
 
 @app.route("/logout", methods=["POST"])
 def logout():
