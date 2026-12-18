@@ -194,6 +194,45 @@ def change_username():
     return redirect(url_for("account"))
 
 
+@app.route("/account/password", methods=["POST"])
+@login_required
+def change_password():
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    db = get_db()
+    user = db.execute(
+        "SELECT password_hash FROM users WHERE id = ?", (g.user["id"],)
+    ).fetchone()
+
+    if not check_password_hash(user["password_hash"], current_password):
+        flash("Your current password is incorrect.", "error")
+        return redirect(url_for("account"))
+
+    if len(new_password) < MIN_PASSWORD_LENGTH:
+        flash(f"New password must be at least {MIN_PASSWORD_LENGTH} characters long.", "error")
+        return redirect(url_for("account"))
+
+    if new_password != confirm_password:
+        flash("The two new passwords do not match.", "error")
+        return redirect(url_for("account"))
+
+    db.execute(
+        "UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?",
+        (generate_password_hash(new_password), g.user["id"]),
+    )
+    db.commit()
+
+    new_version = db.execute(
+        "SELECT session_version FROM users WHERE id = ?", (g.user["id"],)
+    ).fetchone()["session_version"]
+    session["session_version"] = new_version
+
+    flash("Password changed. Any other devices have been signed out.", "success")
+    return redirect(url_for("account"))
+
+    
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()

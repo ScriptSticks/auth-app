@@ -155,3 +155,14 @@ a:hover {
 .link-button:hover {
   background: none;
 }
+
+
+/* ---- Account page ---- */
+.card + .card {
+  margin-top: 24px;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1.2rem;
+}
