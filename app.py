@@ -78,6 +78,17 @@ def index():
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
+def username_errors(username):
+    """Checks a username, and returns a list of problems, an empty list means everything is OK."""
+    errors = []
+    if not username:
+        errors.append("Please choose a username!")
+    elif len(username) < 3 or len(username) > 20:
+        errors.append("Username must be between 3 and 20 characters long.")
+    elif not username.replace("_", "").isalnum():
+        errors.append("Username can only contain letters, numbers, and underscores.")
+    return errors
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
@@ -89,13 +100,7 @@ def signup():
         
         password_hash = generate_password_hash(password)
 
-        errors = []
-        if not username:
-            errors.append("Please choose a username.")
-        elif len(username) < 3 or len(username) > 20:
-            errors.append("Username must be between 3 and 20 characters long.")
-        elif not username.replace("_", "").isalnum():
-            errors.append("Username can only contain letters, numbers, and underscores.")
+        errors = username_errors(username)
 
         if not password:
             errors.append("Please choose a password.")
@@ -156,6 +161,38 @@ def login():
 @login_required
 def dashboard():
     return render_template("dashboard.html", username=g.user["username"])
+
+@app.route("/account")
+@login_required
+def account():
+    return render_template("account.html")
+
+@app.route("/account/username", methods=["POST"])
+@login_required
+def change_username():
+    new_username = request.form.get("new_username", "").strip().lower()
+
+    errors = username_errors(new_username)
+    if errors:
+        for error in errors:
+            flash(error, "error")
+        return redirect(url_for("account"))
+
+    db = get_db()
+    try:
+        # Who you are comes from the session (g.user), never from the form.
+        db.execute(
+            "UPDATE users SET username = ? WHERE id = ?",
+            (new_username, g.user["id"]),
+        )
+        db.commit()
+    except sqlite3.IntegrityError:
+        flash("That username is already taken. Please choose another.", "error")
+        return redirect(url_for("account"))
+
+    flash("Your username has been updated.", "success")
+    return redirect(url_for("account"))
+
 
 @app.route("/logout", methods=["POST"])
 def logout():

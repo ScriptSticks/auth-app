@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Account settings{% endblock %}
+
+{% block content %}
+<h1>Account settings</h1>
+<p>You are signed in as <strong>{{ g.user["username"] }}</strong>.
+   Account created: {{ g.user["created_at"] }} UTC.</p>
+
+<form method="post" action="{{ url_for('change_username') }}" class="card">
+  <h2>Change username</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label for="new_username">New username</label>
+  <input type="text" id="new_username" name="new_username"
+         minlength="3" maxlength="20" required>
+
+  <button type="submit">Save username</button>
+</form>
+
+<p>Change password: coming in Lesson 15.</p>
+{% endblock %}
