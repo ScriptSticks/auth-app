@@ -125,10 +125,23 @@ def signup():
     
     return render_template("signup.html")
 
+def record_login(user_id, succeeded):
+    """Save one sign-in attempt for this user."""
+    # remote_addr is the address that really connected to us.
+    # Never read the IP from a header: the client can write anything there.
+    ip_address = request.remote_addr
+    user_agent = request.headers.get("User-Agent", "")[:300]
+
+    db = get_db()
+    db.execute(
+        "INSERT INTO login_events (user_id, succeeded, ip_address, user_agent)"
+        " VALUES (?, ?, ?, ?)",
+        (user_id, succeeded, ip_address, user_agent),
+    )
+    db.commit()
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
@@ -137,24 +150,27 @@ def login():
             flash("Please enter your username and password.")
             return redirect(url_for("login"))
 
-        # Here you would normally check the username and password against a database.
-        # For this example, we'll just accept any non-empty credentials.
         db = get_db()
         user = db.execute(
-            "SELECT id, username, password_hash FROM users WHERE username = ?", (username,),
+            "SELECT id, username, password_hash, session_version FROM users WHERE username = ?",
+            (username,),
         ).fetchone()
 
         if user is None or not check_password_hash(user["password_hash"], password):
+            if user is not None:
+                record_login(user["id"], False)
             flash("Invalid username or password.")
             return redirect(url_for("login"))
-        
+
+        record_login(user["id"], True)
+
         session.clear()
         session["user_id"] = user["id"]
-
+        session["session_version"] = user["session_version"]
 
         flash(f"Welcome back, {user['username']}!")
         return redirect(url_for("dashboard"))
-        
+
     return render_template("login.html")
 
 @app.route("/dashboard")
