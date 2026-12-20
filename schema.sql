@@ -7,7 +7,8 @@ CREATE TABLE users (
     username TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    session_version INTEGER NOT NULL DEFAULT 1
+    session_version INTEGER NOT NULL DEFAULT 1,
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'))
 );
 
 CREATE TABLE login_events (

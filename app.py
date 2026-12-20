@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import secrets
+import click
 
 from functools import wraps
 from flask import Flask, flash, redirect, render_template, request, url_for, session, abort, g
@@ -41,11 +42,11 @@ def load_logged_in_user():
         return
 
     user = get_db().execute(
-        "SELECT id, username, created_at FROM users WHERE id = ?",
+        "SELECT id, username, created_at, session_version, role FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
 
-    if user is None:
+    if user is None or user["session_version"] != session.get("session_version"):
         session.clear()
         return
 
@@ -59,7 +60,18 @@ def login_required(view):
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped_view
-    
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.user is None:
+            flash("You must be logged in to access this page.")
+            return redirect(url_for("login"))
+        if g.user["role"] != "admin":
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped_view
+  
 app.secret_key = os.environ.get("SECRET_KEY")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -296,6 +308,31 @@ def logout():
     session.clear()
     flash("You have been logged out.")
     return redirect(url_for("login"))
+
+@app.route("/admin/users")
+@admin_required
+def admin_users():
+    """List every user. Admins only."""
+    users = get_db().execute(
+        "SELECT id, username, role, created_at FROM users ORDER BY id"
+    ).fetchall()
+    return render_template("admin_users.html", users=users)
+
+@app.cli.command("make-admin")
+@click.argument("username")
+def make_admin(username):
+    """Give USERNAME the admin role."""
+    username = username.strip().lower()
+
+    db = get_db()
+    result = db.execute(
+        "UPDATE users SET role = 'admin' WHERE username = ?", (username,)
+    )
+    db.commit()
+
+    if result.rowcount == 0:
+        raise click.ClickException(f"No user called {username}.")
+    click.echo(f"{username} is now an admin.")
 
 if __name__ == "__main__":
     app.run(debug=DEBUG_MODE)
