@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Recent sign-ins · Auth App{% endblock %}
+
+{% block content %}
+  <h1>Recent sign-ins</h1>
+  <p>Your last 20 sign-in attempts, newest first. See one that wasn't you?
+     <a href="{{ url_for('account') }}">Change your password</a>.</p>
+
+  <div class="card table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>IP address</th>
+          <th>Browser</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td>{{ event["created_at"] }}</td>
+            <td>{{ event["ip_address"] }}</td>
+            <td title="{{ event['user_agent'] }}">{{ describe_browser(event["user_agent"]) }}</td>
+            <td>{% if event["succeeded"] %}Success{% else %}Failed{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

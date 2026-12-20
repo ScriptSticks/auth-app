@@ -166,3 +166,25 @@ a:hover {
   margin-top: 0;
   font-size: 1.2rem;
 }
+
+/* ---- Tables ---- */
+.container:has(table) {
+  max-width: 760px;
+}
+
+.table-card {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #e1e5ea;
+}

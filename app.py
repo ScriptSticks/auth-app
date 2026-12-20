@@ -248,6 +248,48 @@ def change_password():
     flash("Password changed. Any other devices have been signed out.", "success")
     return redirect(url_for("account"))
 
+def describe_browser(user_agent):
+    """Turn a long User-Agent into something like 'Chrome on Windows'."""
+    browser = "Unknown browser"
+    if "Edg" in user_agent:
+        browser = "Edge"
+    elif "Firefox" in user_agent:
+        browser = "Firefox"
+    elif "Chrome" in user_agent:
+        browser = "Chrome"
+    elif "Safari" in user_agent:
+        browser = "Safari"
+
+    system = "unknown system"
+    if "Windows" in user_agent:
+        system = "Windows"
+    elif "Android" in user_agent:
+        system = "Android"
+    elif "iPhone" in user_agent:
+        system = "iPhone"
+    elif "Mac OS" in user_agent:
+        system = "Mac"
+    elif "Linux" in user_agent:
+        system = "Linux"
+
+    return f"{browser} on {system}"
+
+
+app.jinja_env.globals["describe_browser"] = describe_browser
+
+@app.route("/account/activity")
+@login_required
+def activity():
+    """Show the logged-in user's own recent sign-ins."""
+    # Whose history? Always g.user, never an id sent by the browser.
+    events = get_db().execute(
+        "SELECT created_at, ip_address, user_agent, succeeded"
+        " FROM login_events WHERE user_id = ?"
+        " ORDER BY id DESC LIMIT 20",
+        (g.user["id"],),
+    ).fetchall()
+    return render_template("activity.html", events=events)
+
     
 @app.route("/logout", methods=["POST"])
 def logout():

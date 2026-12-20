@@ -5,12 +5,13 @@
 {% block content %}
   <h1>Account settings</h1>
   <p>Signed in as <strong>{{ g.user["username"] }}</strong>.</p>
+  <p><a href="{{ url_for('activity') }}">View recent sign-ins</a></p>
 
   <form class="card" action="{{ url_for('change_username') }}" method="post">
     <h2>Change username</h2>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="username">New username</label>
-    <input type="text" id="username" name="username" required>
+    <label for="new_username">New username</label>
+    <input type="text" id="new_username" name="new_username" required>
     <button type="submit">Save username</button>
   </form>
 
